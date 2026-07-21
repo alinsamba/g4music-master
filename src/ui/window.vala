@@ -6,11 +6,18 @@ namespace G4 {
         private Gtk.ProgressBar _progress_bar = new Gtk.ProgressBar ();
         private PlayPanel _play_panel;
         private StorePanel _store_panel;
+        private PlayBar _play_bar = new PlayBar ();
 
         private int _blur_size = 512;
         private uint _bkgnd_blur = BlurMode.ALWAYS;
         private CrossFadePaintable _bkgnd_paintable = new CrossFadePaintable ();
         private Gdk.Paintable? _cover_paintable = null;
+
+        private bool _is_pip_mode = false;
+        private int _normal_width = 1000;
+        private int _normal_height = 700;
+
+        public PlayBar play_bar { get { return _play_bar; } }
 
         public Window (Application app) {
             Object (application: app);
@@ -20,10 +27,19 @@ namespace G4 {
             this.width_request = ContentWidth.MIN;
             this.close_request.connect (on_close_request);
 
+            var window_root = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+            _toast.child = _leaflet;
+            window_root.append (_toast);
+            _toast.vexpand = true;
+            _toast.hexpand = true;
+
+            _play_bar.hexpand = true;
+            _play_bar.add_css_class ("spotify-playback-bar");
+            window_root.append (_play_bar);
+
             var overlay = new Gtk.Overlay ();
             this.content = overlay;
-            overlay.child = _toast;
-            _toast.child = _leaflet;
+            overlay.child = window_root;
 
             ActionEntry[] action_entries = {
                 { ACTION_BUTTON, button_command, "s" },
@@ -313,6 +329,32 @@ namespace G4 {
                     (!)paintable, _blur_size, _blur_size * 0.2, 0.25);
             } else {
                 _bkgnd_paintable.paintable = null;
+            }
+        }
+
+        public void toggle_pip_mode () {
+            _is_pip_mode = !_is_pip_mode;
+
+            if (_is_pip_mode) {
+                _normal_width = get_width ();
+                _normal_height = get_height ();
+
+                _leaflet.push ();
+
+                this.resizable = false;
+                this.width_request = 300;
+                this.height_request = 360;
+                this.set_default_size (300, 360);
+                this.add_css_class ("pip-active");
+            } else {
+                this.remove_css_class ("pip-active");
+
+                this.resizable = true;
+                this.width_request = ContentWidth.MIN;
+                this.height_request = -1;
+                this.set_default_size (_normal_width, _normal_height);
+
+                _leaflet.pop ();
             }
         }
 

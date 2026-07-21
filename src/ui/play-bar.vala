@@ -9,66 +9,179 @@ namespace G4 {
         private Gtk.Button _prev = new Gtk.Button ();
         private Gtk.Button _play = new Gtk.Button ();
         private Gtk.Button _next = new Gtk.Button ();
-        private VolumeButton _volume = new VolumeButton ();
+        private Gtk.ToggleButton _pip = new Gtk.ToggleButton ();
         private int _duration = 0;
         private int _position = 0;
         private bool _remain_progress = false;
         private bool _seeking = false;
 
+        // Spotify UI Track Info (Left)
+        private Gtk.Image _cover_image = new Gtk.Image ();
+        private Gtk.Label _title_label = new Gtk.Label ("");
+        private Gtk.Label _artist_label = new Gtk.Label ("");
+
+        // Spotify UI Volume & Utilities (Right)
+        private Gtk.ToggleButton _lyrics_btn = new Gtk.ToggleButton ();
+        private Gtk.Button _vol_btn = new Gtk.Button ();
+        private Gtk.Scale _vol_slider = new Gtk.Scale (Gtk.Orientation.HORIZONTAL, null);
+
+        public Gtk.ToggleButton lyrics_button { get { return _lyrics_btn; } }
+
         public signal void position_seeked (double position);
 
         construct {
-            orientation = Gtk.Orientation.VERTICAL;
+            orientation = Gtk.Orientation.HORIZONTAL;
 
             var app = (Application) GLib.Application.get_default ();
             var player = app.player;
 
+            // 1. Left Cluster: Track Info
+            _cover_image.set_size_request (48, 48);
+            _cover_image.pixel_size = 48;
+
+            _title_label.set_xalign (0.0f);
+            _title_label.set_ellipsize (Pango.EllipsizeMode.END);
+            _title_label.set_justify (Gtk.Justification.LEFT);
+            _title_label.add_css_class ("title-leading");
+
+            _artist_label.set_xalign (0.0f);
+            _artist_label.set_ellipsize (Pango.EllipsizeMode.END);
+            _artist_label.set_justify (Gtk.Justification.LEFT);
+            _artist_label.add_css_class ("dim-label");
+            _artist_label.add_css_class ("title-secondly");
+
+            var left_info_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
+            left_info_box.valign = Gtk.Align.CENTER;
+            left_info_box.append (_title_label);
+            left_info_box.append (_artist_label);
+
+            var left_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+            left_box.valign = Gtk.Align.CENTER;
+            left_box.halign = Gtk.Align.START;
+            left_box.width_request = 240;
+            left_box.append (_cover_image);
+            left_box.append (left_info_box);
+
+            // 2. Center Cluster: Playback controls and seek bar
             _seek.set_range (0, _duration);
             _seek.halign = Gtk.Align.FILL;
-            append (_seek);
             setup_seek_bar (player);
 
-            var times = new Gtk.CenterBox ();
-            times.baseline_position = Gtk.BaselinePosition.CENTER;
-            times.halign = Gtk.Align.FILL;
-            times.set_start_widget (_positive);
-            times.set_end_widget (_negative);
+            _positive.valign = Gtk.Align.CENTER;
+            _positive.add_css_class ("dim-label");
+            _positive.add_css_class ("numeric");
+            _positive.width_request = 40;
+            _positive.set_xalign (1.0f);
 
-            var overlay = new Gtk.Overlay ();
-            overlay.child = times;
-            overlay.add_overlay (_peak);
-            append (overlay);
+            _negative.valign = Gtk.Align.CENTER;
+            _negative.add_css_class ("dim-label");
+            _negative.add_css_class ("numeric");
+            _negative.width_request = 40;
+            _negative.set_xalign (0.0f);
 
+            make_widget_clickable (_negative).pressed.connect (() => remain_progress = !remain_progress);
+
+            // Overlay peak bar on top of seeker slider
+            _peak.can_target = false;
             _peak.align = Pango.Alignment.CENTER;
             _peak.halign = Gtk.Align.CENTER;
             _peak.width_request = 168;
             _peak.add_css_class ("dim-label");
 
-            _positive.halign = Gtk.Align.START;
-            _positive.margin_start = 12;
-            _positive.add_css_class ("dim-label");
-            _positive.add_css_class ("numeric");
+            var seek_overlay = new Gtk.Overlay ();
+            seek_overlay.child = _seek;
+            seek_overlay.add_overlay (_peak);
+            seek_overlay.hexpand = true;
 
-            _negative.halign = Gtk.Align.END;
-            _negative.margin_end = 12;
-            _negative.add_css_class ("dim-label");
-            _negative.add_css_class ("numeric");
+            var seek_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+            seek_box.halign = Gtk.Align.FILL;
+            seek_box.valign = Gtk.Align.CENTER;
+            seek_box.append (_positive);
+            seek_box.append (seek_overlay);
+            seek_box.append (_negative);
 
-            make_widget_clickable (_negative).pressed.connect (() => remain_progress = !remain_progress);
+            var buttons_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
+            buttons_box.halign = Gtk.Align.CENTER;
+            buttons_box.append (_repeat);
+            buttons_box.append (_prev);
+            buttons_box.append (_play);
+            buttons_box.append (_next);
 
-            var buttons = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
-            buttons.halign = Gtk.Align.CENTER;
-            buttons.margin_top = 16;
-            buttons.append (_repeat);
-            buttons.append (_prev);
-            buttons.append (_play);
-            buttons.append (_next);
-            buttons.append (_volume);
-            append (buttons);
+            var center_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 6);
+            center_box.halign = Gtk.Align.FILL;
+            center_box.valign = Gtk.Align.CENTER;
+            center_box.hexpand = true;
+            center_box.append (buttons_box);
+            center_box.append (seek_box);
 
+            // 3. Right Cluster: Utility controls (lyrics, volume button, volume slider, PiP)
+            _vol_btn.icon_name = "audio-volume-high-symbolic";
+            _vol_btn.valign = Gtk.Align.CENTER;
+            _vol_btn.add_css_class ("flat");
+
+            _vol_slider.valign = Gtk.Align.CENTER;
+            _vol_slider.width_request = 100;
+            _vol_slider.set_range (0, 1.0);
+            _vol_slider.draw_value = false;
+            player.bind_property ("volume", _vol_slider.adjustment, "value", BindingFlags.SYNC_CREATE | BindingFlags.BIDIRECTIONAL);
+
+            _vol_btn.clicked.connect (() => {
+                if (player.volume > 0.0) {
+                    player.volume = 0.0;
+                } else {
+                    player.volume = 0.5;
+                }
+            });
+
+            player.notify["volume"].connect (() => {
+                var vol = player.volume;
+                if (vol <= 0.0) {
+                    _vol_btn.icon_name = "audio-volume-muted-symbolic";
+                } else if (vol < 0.3) {
+                    _vol_btn.icon_name = "audio-volume-low-symbolic";
+                } else if (vol < 0.7) {
+                    _vol_btn.icon_name = "audio-volume-medium-symbolic";
+                } else {
+                    _vol_btn.icon_name = "audio-volume-high-symbolic";
+                }
+            });
+
+            _lyrics_btn.icon_name = "audio-input-microphone-symbolic";
+            _lyrics_btn.valign = Gtk.Align.CENTER;
+            _lyrics_btn.tooltip_text = _("Lyrics");
+            _lyrics_btn.add_css_class ("flat");
+
+            _pip.valign = Gtk.Align.CENTER;
+            _pip.icon_name = "picture-in-picture-symbolic";
+            _pip.tooltip_text = _("Picture in Picture");
+            _pip.add_css_class ("flat");
+            _pip.toggled.connect (() => {
+                var win = get_root () as Window;
+                if (win != null) {
+                    ((!)win).toggle_pip_mode ();
+                }
+            });
+
+            var right_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+            right_box.valign = Gtk.Align.CENTER;
+            right_box.halign = Gtk.Align.END;
+            right_box.width_request = 240;
+            right_box.append (_lyrics_btn);
+            right_box.append (_vol_btn);
+            right_box.append (_vol_slider);
+            right_box.append (_pip);
+
+            // 4. CenterBox assembly
+            var main_box = new Gtk.CenterBox ();
+            main_box.set_start_widget (left_box);
+            main_box.set_center_widget (center_box);
+            main_box.set_end_widget (right_box);
+            main_box.hexpand = true;
+            append (main_box);
+
+            // Button styling
             _repeat.icon_name = "media-playlist-repeat-symbolic";
             _repeat.valign = Gtk.Align.CENTER;
-            /* Translators: single loop the current music */
             _repeat.tooltip_text = _("Single Loop");
             _repeat.add_css_class ("flat");
             _repeat.toggled.connect (() => {
@@ -84,7 +197,7 @@ namespace G4 {
 
             _play.valign = Gtk.Align.CENTER;
             _play.action_name = ACTION_APP + ACTION_PLAY_PAUSE;
-            _play.icon_name = "media-playback-start-symbolic"; // media-playback-pause-symbolic
+            _play.icon_name = "media-playback-start-symbolic";
             _play.tooltip_text = _("Play/Pause");
             _play.add_css_class ("circular");
             _play.set_size_request (48, 48);
@@ -95,17 +208,46 @@ namespace G4 {
             _next.tooltip_text = _("Play Next");
             _next.add_css_class ("circular");
 
-            _volume.valign = Gtk.Align.CENTER;
-            player.bind_property ("volume", _volume, "value", BindingFlags.SYNC_CREATE | BindingFlags.BIDIRECTIONAL);
-
             player.duration_changed.connect (on_duration_changed);
             player.position_updated.connect (on_position_changed);
             player.state_changed.connect (on_state_changed);
+
+            app.music_changed.connect (on_music_changed);
+            app.music_cover_parsed.connect (on_music_cover_parsed);
+
+            on_music_changed (app.current_music);
 
             var settings = app.settings;
             settings.bind ("show-peak", _peak, "visible", SettingsBindFlags.DEFAULT);
             settings.bind ("peak-characters", _peak, "characters", SettingsBindFlags.DEFAULT);
             settings.bind ("remain-progress", this, "remain-progress", SettingsBindFlags.DEFAULT);
+        }
+
+        private void on_music_changed (Music? music) {
+            if (music == null) {
+                _title_label.set_text ("");
+                _artist_label.set_text ("");
+                _cover_image.set_from_paintable (null);
+                return;
+            }
+            var m = (!)music;
+            _title_label.set_text (m.title);
+            _artist_label.set_text (m.artist);
+
+            var app = (Application) GLib.Application.get_default ();
+            var paintable = app.thumbnailer.find (m);
+            if (paintable != null) {
+                _cover_image.set_from_paintable (paintable);
+            } else {
+                _cover_image.set_from_paintable (app.icon);
+            }
+        }
+
+        private void on_music_cover_parsed (Music? music) {
+            var app = (Application) GLib.Application.get_default ();
+            if (app.current_music == music) {
+                on_music_changed (music);
+            }
         }
 
         public double peak {
@@ -131,9 +273,7 @@ namespace G4 {
         }
 
         public void on_size_changed (int bar_width, int bar_spacing) {
-            var text_width = int.max (_positive.get_width (), _negative.get_width ());
-            _peak.width_request = bar_width - (text_width + _positive.margin_start + _negative.margin_end) * 2;
-            get_last_child ()?.set_margin_top (bar_spacing);
+            // centerbox handles resizing automatically
         }
 
         private void on_duration_changed (Gst.ClockTime duration) {
@@ -164,8 +304,6 @@ namespace G4 {
                 return false;
             });
 
-            // Hack that grabs the click gesture controller as mouse released event doesn't work otherwise
-            // Bug: https://gitlab.gnome.org/GNOME/gtk/-/issues/4939
             Gtk.GestureClick? click_gesture = null;
             var controllers = _seek.observe_controllers ();
             for (var i = 0; i < controllers.get_n_items (); i++) {

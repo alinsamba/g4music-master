@@ -20,8 +20,16 @@ namespace G4 {
         private unowned StableLabel music_title;
         [GtkChild]
         private unowned Gtk.Label initial_label;
+        [GtkChild]
+        private unowned Gtk.ToggleButton lyrics_btn;
+        [GtkChild]
+        private unowned Gtk.Stack content_stack;
+        [GtkChild]
+        private unowned Gtk.Box cover_box;
 
-        private PlayBar _play_bar = new PlayBar ();
+        private LyricsView _lyrics_view;
+
+        private PlayBar _play_bar;
 
         private Application _app;
         private double _degrees_per_second = 360 / 20; // 20s per lap
@@ -37,9 +45,8 @@ namespace G4 {
         public PlayPanel (Application app, Window win, Leaflet leaflet) {
             _app = app;
 
-            _play_bar.halign = Gtk.Align.FILL;
+            _play_bar = win.play_bar;
             _play_bar.position_seeked.connect (on_position_seeked);
-            music_box.append (_play_bar);
 
             leaflet.bind_property ("folded", back_btn, "visible", BindingFlags.SYNC_CREATE);
 
@@ -52,6 +59,23 @@ namespace G4 {
             _crossfade_paintable.queue_draw.connect (music_cover.queue_draw);
             music_cover.paintable = _crossfade_paintable;
             create_drag_source ();
+
+            _lyrics_view = new LyricsView (app);
+            content_stack.add_child (_lyrics_view);
+
+            lyrics_btn.toggled.connect (() => {
+                content_stack.visible_child = lyrics_btn.active ? _lyrics_view : cover_box;
+            });
+
+            win.play_bar.lyrics_button.bind_property ("active", lyrics_btn, "active", BindingFlags.SYNC_CREATE | BindingFlags.BIDIRECTIONAL);
+
+            var cover_click = new Gtk.GestureClick ();
+            cover_click.button = Gdk.BUTTON_PRIMARY;
+            cover_click.released.connect (() => {
+                lyrics_btn.active = !lyrics_btn.active;
+            });
+            music_cover.add_controller (cover_click);
+            music_cover.set_cursor_from_name ("pointer");
 
             index_label.tooltip_text = _("Playing");
             make_widget_clickable (index_label).released.connect (() => win.open_playing_page ());
@@ -113,14 +137,6 @@ namespace G4 {
             var margin_cover = int.max (margin_horz, 32);
             music_cover.margin_start = margin_cover;
             music_cover.margin_end = margin_cover;
-
-            var margin_bar = int.max (margin_horz / 2, 16);
-            var spacing = (height - 540).clamp (8, 16);
-            _play_bar.margin_start = margin_bar;
-            _play_bar.margin_end = margin_bar;
-            _play_bar.margin_top = spacing;
-            _play_bar.margin_bottom = spacing * 2;
-            _play_bar.on_size_changed (width - margin_bar * 2, spacing);
         }
 
         private void create_drag_source () {
