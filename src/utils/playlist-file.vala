@@ -149,7 +149,13 @@ namespace G4 {
             var f = File.new_for_uri (uri);
             var path = get_relative_path (parent, f);
             if (with_titles) {
-                var name = get_file_display_name (f);
+                var pos = uri.last_index_of_char ('/');
+                var name = pos >= 0 ? uri.substring (pos + 1) : uri;
+                var unescaped = Uri.unescape_string (name);
+                if (unescaped != null) name = (!)unescaped;
+                var dot_idx = name.last_index_of_char ('.');
+                if (dot_idx > 0)
+                    name = name.substring (0, dot_idx);
                 if (!dos.put_string (@"#EXTINF:,$name\n"))
                     return false;
             }
@@ -168,11 +174,18 @@ namespace G4 {
         if (!dos.put_string (@"NumberOfEntries=$count\n"))
             return false;
         for (var i = 0; i < count; i++) {
-            var f = File.new_for_uri (uris[i]);
+            var uri = uris[i];
+            var f = File.new_for_uri (uri);
             var path = get_relative_path (parent, f);
             var n = i + 1;
             if (with_titles) {
-                var name = get_file_display_name (f);
+                var pos = uri.last_index_of_char ('/');
+                var name = pos >= 0 ? uri.substring (pos + 1) : uri;
+                var unescaped = Uri.unescape_string (name);
+                if (unescaped != null) name = (!)unescaped;
+                var dot_idx = name.last_index_of_char ('.');
+                if (dot_idx > 0)
+                    name = name.substring (0, dot_idx);
                 if (!dos.put_string (@"Title$n=$name\n"))
                     return false;
             }
