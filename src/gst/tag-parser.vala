@@ -174,7 +174,6 @@ namespace G4 {
                     //  APEv2 is better than others, do REPLACE merge
                     tags = merge_tags (tags, tags2, Gst.TagMergeMode.REPLACE);
                     apev2_found = ! tags2.is_empty ();
-                    //  print ("APEv2 parsed: %d\n", tags2.n_tags ());
                     seek_full (stream, - (int) size);
                 } else if (Memory.cmp (foot[128-9:], "LYRICS200", 9) == 0) {
                     var size = read_decimal_uint (foot[128-15:128-9]);
