@@ -1,0 +1,15 @@
+--- src/utils/music-loader.vala
++++ src/utils/music-loader.vala
+@@ -295,9 +295,9 @@
+                         var playlist = new Playlist ((!)name, file.get_uri ());
+                         var new_items = new GenericArray<Music> (uris.length);
+                         uris.foreach ((uri) => {
+-                            unowned var m = map.lookup (uri);
+-                            if (m != null) {
+-                                playlist.items.add (m);
++                            unowned Music? m = map.lookup (uri);
++                            if (m != null) {
++                                playlist.items.add ((!)m);
+                             } else {
+                                 add_music_file (File.new_for_uri (uri), playlist.items);
+                                 unowned var newly_added = playlist.items[playlist.items.length - 1];
