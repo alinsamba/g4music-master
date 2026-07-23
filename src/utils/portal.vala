@@ -70,7 +70,7 @@ namespace G4 {
         }
 
         private VariantBuilder make_options_builder () {
-            var token = "portal" + Random.next_int ().to_string ();
+            var token = "portal" + GLib.Uuid.string_random ().replace ("-", "");
             var options = new VariantBuilder (VariantType.VARDICT);
             options.add ("{sv}", "handle_token", new Variant.string (token));
             return options;
