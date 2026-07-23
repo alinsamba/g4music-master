@@ -1,9 +1,8 @@
 
-sources = [
+lib_sources = files(
   'action-handles.vala',
   'application.vala',
   'config.vapi',
-  'main.vala',
   'gst/ape-demux.c',
   'gst/gst-player.vala',
   'gst/peak-calculator.vala',
@@ -40,7 +39,7 @@ sources = [
   'utils/portal.vala',
   'utils/tag-cache.vala',
   'utils/thumbnailer.vala',
-]
+)
 
 conf = configuration_data()
 conf.set_quoted('APP_ID', app_id)
@@ -52,16 +51,17 @@ configure_file(output: 'config.h', configuration: conf)
 c_name = meson.project_name()
 res_name = c_name + '-resources'
 
-sources += gnome.compile_resources(res_name,
+res_sources = gnome.compile_resources(res_name,
   'gresource.xml',
   c_name: c_name
 )
 
 add_project_arguments('-I' + meson.current_source_dir () + '/gst/', language: 'c')
 
-executable(c_name, sources,
+app_sources = [lib_sources, res_sources, files('main.vala')]
+
+executable(c_name, app_sources,
   vala_args: [
-    # meson.current_source_dir () + '/config.vapi',
     meson.current_source_dir () + '/gst/gst-ext.vapi',
   ],
   dependencies: dependencies,
