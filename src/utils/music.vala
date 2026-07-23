@@ -348,7 +348,23 @@ namespace G4 {
     }
 
     public string get_display_name (string uri) {
-        return get_file_display_name (File.new_for_uri (uri));
+        return get_uri_display_name (uri);
+    }
+
+    public string get_uri_display_name (string uri) {
+        var pos = uri.last_index_of_char ('/');
+        var name = pos >= 0 ? uri.substring (pos + 1) : uri;
+        if (name.length == 0) {
+            var file = File.new_for_uri (uri);
+            name = file.get_parse_name ();
+        } else {
+            name = Uri.unescape_string (name) ?? name;
+        }
+
+        pos = name.last_index_of_char ('.');
+        if (pos >= 0)
+            name = name.substring (0, pos);
+        return name;
     }
 
     public string get_file_display_name (File file) {

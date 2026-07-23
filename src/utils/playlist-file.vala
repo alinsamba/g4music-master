@@ -149,7 +149,7 @@ namespace G4 {
             var f = File.new_for_uri (uri);
             var path = get_relative_path (parent, f);
             if (with_titles) {
-                var name = get_file_display_name (f);
+                var name = get_uri_display_name (uri);
                 if (!dos.put_string (@"#EXTINF:,$name\n"))
                     return false;
             }
@@ -172,7 +172,7 @@ namespace G4 {
             var path = get_relative_path (parent, f);
             var n = i + 1;
             if (with_titles) {
-                var name = get_file_display_name (f);
+                var name = get_uri_display_name (uris[i]);
                 if (!dos.put_string (@"Title$n=$name\n"))
                     return false;
             }
