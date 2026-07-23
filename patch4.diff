@@ -1,0 +1,17 @@
+--- src/utils/music-loader.vala
++++ src/utils/music-loader.vala
+@@ -299,9 +299,12 @@
+                                 playlist.items.add ((!)m);
+                             } else {
++                                var old_len = playlist.items.length;
+                                 add_music_file (File.new_for_uri (uri), playlist.items);
+-                                unowned var newly_added = playlist.items[playlist.items.length - 1];
+-                                new_items.add (newly_added);
+-                                map.insert (uri, newly_added);
++                                if (playlist.items.length > old_len) {
++                                    unowned var newly_added = playlist.items[playlist.items.length - 1];
++                                    new_items.add (newly_added);
++                                    map.insert (uri, newly_added);
++                                }
+                             }
+                         });

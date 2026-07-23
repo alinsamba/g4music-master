@@ -1,0 +1,13 @@
+--- src/utils/music-loader.vala
++++ src/utils/music-loader.vala
+@@ -298,7 +298,9 @@
+                                 playlist.items.add (m);
+                             } else {
+                                 add_music_file (File.new_for_uri (uri), playlist.items);
+-                                new_items.add (playlist.items[playlist.items.length - 1]);
++                                unowned var newly_added = playlist.items[playlist.items.length - 1];
++                                new_items.add (newly_added);
++                                map.insert (uri, newly_added);
+                             }
+                         });
+                         playlists.add (playlist);

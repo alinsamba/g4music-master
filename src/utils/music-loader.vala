@@ -281,16 +281,35 @@ namespace G4 {
         }
 
         private void load_playlists (GenericArray<Music> musics, GenericArray<File> list_files, GenericArray<Playlist> playlists, bool merge_lists) {
+            var map = new HashTable<string, Music> (str_hash, str_equal);
+            for (var i = 0; i < musics.length; i++) {
+                unowned var music = musics[i];
+                map.insert (music.uri, music);
+            }
             foreach (var file in list_files) {
                 if (file.is_native ()) {
                     var uris = new GenericArray<string> (1024);
                     var name = load_playlist_file (file, uris);
                     if (name != null && uris.length > 0) {
                         var playlist = new Playlist ((!)name, file.get_uri ());
-                        uris.foreach ((uri) => add_music_file (File.new_for_uri (uri), playlist.items));
+                        var new_items = new GenericArray<Music> (uris.length);
+                        uris.foreach ((uri) => {
+                            unowned Music? m = map.lookup (uri);
+                            if (m != null) {
+                                playlist.items.add ((!)m);
+                            } else {
+                                var old_len = playlist.items.length;
+                                add_music_file (File.new_for_uri (uri), playlist.items);
+                                if (playlist.items.length > old_len) {
+                                    unowned var newly_added = playlist.items[playlist.items.length - 1];
+                                    new_items.add (newly_added);
+                                    map.insert (uri, newly_added);
+                                }
+                            }
+                        });
                         playlists.add (playlist);
                         if (merge_lists)
-                            musics.extend (playlist.items, (src) => src);
+                            musics.extend (new_items, (src) => src);
                     }
                 }
             }
