@@ -600,12 +600,6 @@ namespace G4 {
         uint8* p = head;
         if (Memory.cmp (p, "FORM", 4) == 0 && (Memory.cmp (p + 8, "AIFF", 4) == 0 || Memory.cmp (p + 8, "AIFC", 4) == 0)) {
             return "aiffparse";
-        //  } else if (Memory.cmp (p, "fLaC", 4) == 0) {
-        //      return "flacparse";
-        //  } else if (Memory.cmp (p + 4, "ftyp", 4) == 0) {
-        //      return "qtdemux";
-        //  } else if (Memory.cmp (p, "OggS", 4) == 0) {
-        //      return "oggdemux";
         } else if (read_uint32_be (head) == 0x1A45DFA3) { // EBML_HEADER
             return "matroskademux";
         } else if (Memory.cmp (p, "RIFF", 4) == 0 && Memory.cmp (p + 8, "WAVE", 4) == 0) {
